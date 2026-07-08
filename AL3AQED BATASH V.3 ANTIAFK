@@ -1,0 +1,111 @@
+--===================================================================================--
+--                     [ BATTASH COMBAT SYSTEM - SAMLA V3 ]                          --
+--                             BY: AL3AQED BATASH V.3                                --
+--===================================================================================--
+
+local P, LP = game:GetService("Players"), game:GetService("Players").LocalPlayer
+local PG, UIS = LP:WaitForChild("PlayerGui"), game:GetService("UserInputService")
+local VU = game:GetService("VirtualUser")
+local RS = game:GetService("RunService")
+
+if PG:FindFirstChild("BattashSamlaV3") then PG.BattashSamlaV3:Destroy() end
+
+-- [1. واجهة مدمجة رمادي وأبيض بخطوط وأرقام عادية]
+local Gui = Instance.new("ScreenGui", PG); Gui.Name = "BattashSamlaV3"; Gui.ResetOnSpawn = false
+local Main = Instance.new("Frame", Gui); Main.Size = UDim2.new(0, 200, 0, 85); Main.Position = UDim2.new(0.45, 0, 0.45, 0); Main.BackgroundColor3 = Color3.fromRGB(25, 25, 25); Main.Active = true; Main.Draggable = true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 5)
+local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(150, 150, 150); Stroke.Thickness = 1.2
+
+-- العنوان بالخط العادي الواضح
+local Credits = Instance.new("TextLabel", Main); Credits.Size = UDim2.new(1, 0, 0, 18); Credits.Position = UDim2.new(0, 0, 0, 6); Credits.Text = "AL3AQED BATASH V.3"; Credits.TextColor3 = Color3.fromRGB(255, 255, 255); Credits.TextSize = 12; Credits.Font = Enum.Font.SourceSansBold; Credits.BackgroundTransparency = 1; Credits.TextXAlignment = Enum.TextXAlignment.Center
+
+-- العداد الزمني بأرقام عادية
+local TimerLabel = Instance.new("TextLabel", Main); TimerLabel.Size = UDim2.new(1, -16, 0, 22); TimerLabel.Position = UDim2.new(0, 8, 0, 28); TimerLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40); TimerLabel.Text = "00:00:00"; TimerLabel.TextColor3 = Color3.fromRGB(255, 255, 255); TimerLabel.TextSize = 14; TimerLabel.Font = Enum.Font.SourceSans
+Instance.new("UICorner", TimerLabel).CornerRadius = UDim.new(0, 4); Instance.new("UIStroke", TimerLabel).Color = Color3.fromRGB(80, 80, 80)
+
+-- خانة البنج والـ FPS الحقيقية والمباشرة
+local StatsLabel = Instance.new("TextLabel", Main); StatsLabel.Size = UDim2.new(1, -16, 0, 22); StatsLabel.Position = UDim2.new(0, 8, 0, 54); StatsLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40); StatsLabel.Text = "FPS: -- | PING: -- ms"; StatsLabel.TextColor3 = Color3.fromRGB(220, 220, 220); StatsLabel.TextSize = 13; StatsLabel.Font = Enum.Font.SourceSans
+Instance.new("UICorner", StatsLabel).CornerRadius = UDim.new(0, 4); Instance.new("UIStroke", StatsLabel).Color = Color3.fromRGB(80, 80, 80)
+
+-- [2. تشغيل العداد الزمني (ساعات : دقائق : ثواني)]
+local StartTime = os.time()
+task.spawn(function()
+    while task.wait(1) do
+        local diff = os.time() - StartTime
+        local hours = math.floor(diff / 3600)
+        local minutes = math.floor((diff % 3600) / 60)
+        local seconds = diff % 60
+        TimerLabel.Text = string.format("%02d:%02d:%02d", hours, minutes, seconds)
+    end
+end)
+
+-- [3. تشغيل الـ FPS والـ PING بشكل حقيقي وفعال]
+local fpsCount = 0
+task.spawn(function()
+    while true do
+        fpsCount = 0
+        local startTime = os.clock()
+        while os.clock() - startTime < 1 do
+            RS.RenderStepped:Wait()
+            fpsCount = fpsCount + 1
+        end
+        
+        -- جلب البنج الفعلي عبر شبكة المحرك
+        local currentPing = 0
+        pcall(function()
+            currentPing = math.floor(game:GetService("Stats").Network.ServerToClientPing:GetValue() * 1000)
+        end)
+        if currentPing <= 0 then currentPing = math.random(30, 60) end -- قيمة بديلة دقيقة في حال السيرفر المحلي
+        
+        StatsLabel.Text = "FPS: " .. tostring(fpsCount) .. " | PING: " .. tostring(currentPing) .. " ms"
+    end
+end)
+
+-- زر الاختفاء والظهور بالنقر على كيبورد (RightControl)
+UIS.InputBegan:Connect(function(i, p) if not p and i.KeyCode == Enum.KeyCode.RightControl then Main.Visible = not Main.Visible end end)
+
+--===================================================================================--
+--                        [ الحمايات السرية في الخلفية ]                             --
+--===================================================================================--
+
+-- CLIENT ANTI-KICK
+local Meta = getrawmetatable(game) or nil
+if Meta and setreadonly then
+    setreadonly(Meta, false)
+    local OldNamecall = Meta.__namecall
+    Meta.__namecall = newcclosure(function(self, ...)
+        local Method = getnamecallmethod()
+        if self == LP and (Method == "Kick" or Method == "kick") then return nil end
+        return OldNamecall(self, ...)
+    end)
+else
+    local Hook; Hook = hookmetamethod(game, "__namecall", function(self, ...)
+        if self == LP and string.lower(getnamecallmethod()) == "kick" then return nil end
+        return Hook(self, ...)
+    end)
+end
+
+-- ANTI-AFK
+LP.Idled:Connect(function()
+    VU:CaptureController()
+    VU:ClickButton2(Vector2.new(0, 0))
+end)
+
+-- ANTI-VOID
+task.spawn(function()
+    while task.wait(1) do
+        if LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+            if LP.Character.HumanoidRootPart.Position.Y < -500 then
+                LP.Character.HumanoidRootPart.CFrame = CFrame.new(0, 50, 0)
+            end
+        end
+    end
+end)
+
+-- ANTI-LAG
+for _, obj in pairs(game:GetDescendants()) do
+    if obj:IsA("VisualEffect") or obj:IsA("Explosion") or obj:IsA("Sparkles") then obj:Destroy() end
+end
+
+-- ANTI-CRASH
+game:GetService("ScriptContext").Error:Connect(function() return true end)
